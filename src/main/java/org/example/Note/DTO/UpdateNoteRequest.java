@@ -7,3 +7,4 @@ public record UpdateNoteRequest(
         @Size(max = 500) String body,
         @Size(max = 500) String attachmentUrl
 ) { }
+                                                                                                  

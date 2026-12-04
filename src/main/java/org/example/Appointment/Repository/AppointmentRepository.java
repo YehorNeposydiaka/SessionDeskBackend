@@ -22,37 +22,58 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     Optional<Appointment> findByIdAndSpecialistId(UUID id, UUID specialistId);
     Optional<Appointment> findByIdAndClientId(UUID id, UUID clientId);
     boolean existsBySpecialistIdAndClientId(UUID specialistId, UUID clientId);
-    @Query(value = """
-        SELECT 
-            id, 
-            'APPOINTMENT' AS item_type, 
-            created_at AS event_time, 
-            CAST(status AS VARCHAR) AS title, 
-            note AS details 
-        FROM appointments 
-        WHERE specialist_id = :specialistId AND client_id = :clientId
-        
+    @Query(
+            value = """
+        SELECT
+            a.id AS id,
+            'APPOINTMENT' AS "itemType",
+            a.created_at AS "eventTime",
+            s.service_name AS "titleOrContent",
+            a.date AS "appointmentDate",
+            a.start_time AS "startTime",
+            a.end_time AS "endTime",
+            CAST(a.status AS VARCHAR) AS status,
+            a.note AS details
+        FROM appointments a
+        JOIN services s ON s.id = a.service_id
+        WHERE a.specialist_id = :specialistId
+          AND a.client_id = :clientId
+
         UNION ALL
-        
-        SELECT 
-            id, 
-            'NOTE' AS item_type, 
-            created_at AS event_time, 
-            note_name AS title, 
-            attachment_url AS details 
-        FROM notes 
-        WHERE specialist_id = :specialistId AND client_id = :clientId
-        
-        ORDER BY event_time DESC
+
+        SELECT
+            n.id AS id,
+            'NOTE' AS "itemType",
+            n.created_at AS "eventTime",
+            n.note_name AS "titleOrContent",
+            CAST(NULL AS DATE) AS "appointmentDate",
+            CAST(NULL AS TIME) AS "startTime",
+            CAST(NULL AS TIME) AS "endTime",
+            CAST(NULL AS VARCHAR) AS status,
+            n.attachment_url AS details
+        FROM notes n
+        WHERE n.specialist_id = :specialistId
+          AND n.client_id = :clientId
+
+        ORDER BY "eventTime" DESC
         """,
             countQuery = """
         SELECT count(*) FROM (
-            SELECT id FROM appointments WHERE specialist_id = :specialistId AND client_id = :clientId
+            SELECT a.id
+            FROM appointments a
+            WHERE a.specialist_id = :specialistId
+              AND a.client_id = :clientId
+
             UNION ALL
-            SELECT id FROM notes WHERE specialist_id = :specialistId AND client_id = :clientId
-        ) as combined_activities
+
+            SELECT n.id
+            FROM notes n
+            WHERE n.specialist_id = :specialistId
+              AND n.client_id = :clientId
+        ) AS combined_activities
         """,
-            nativeQuery = true)
+            nativeQuery = true
+    )
     Page<ClientActivityProjection> findClientActivities(
             @Param("specialistId") UUID specialistId,
             @Param("clientId") UUID clientId,

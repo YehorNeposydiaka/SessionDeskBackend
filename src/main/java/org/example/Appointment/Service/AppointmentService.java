@@ -81,6 +81,7 @@ public class AppointmentService {
         return toAppointmentDetails(appointment);
     }
 
+    @Transactional(readOnly = true)
     public List<SpecialistAppointmentSummary> getAllAppointmentsForSpecialist(UUID specialistId, LocalDate startDate, LocalDate endDate){
         Specialist specialist = specialistRepository.findById(specialistId)
                 .orElseThrow(() -> new ApiException("Specialist not found", HttpStatus.NOT_FOUND));

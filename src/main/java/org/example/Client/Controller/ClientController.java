@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.example.Client.DTO.ClientResponse;
 import org.example.Client.DTO.CreateClientRequest;
+import org.example.Client.DTO.UpdateClientRequest;
 import org.example.Client.Service.ClientService;
 import org.example.Security.UserPrincipal;
 import org.springframework.http.HttpStatus;
@@ -53,6 +54,15 @@ public class ClientController {
         List<ClientResponse> result = clientService.getAllSpecialistClients(principal.getId());
 
         return ResponseEntity.status(HttpStatus.OK).body(result);
+    }
+
+    @PatchMapping("/clients/{clientId}")
+    public ResponseEntity<ClientResponse> updateSpecialistClient(@AuthenticationPrincipal UserPrincipal principal,
+                                                                 @PathVariable UUID clientId,
+                                                                 @RequestBody UpdateClientRequest request){
+        ClientResponse response = clientService.updateClientBySpecialist(request, principal.getId(), clientId);
+
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     public record EmailCheckResponse(boolean exists, UUID clientId) {}

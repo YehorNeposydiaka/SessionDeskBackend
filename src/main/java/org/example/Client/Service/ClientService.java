@@ -1,7 +1,11 @@
 package org.example.Client.Service;
 
+import org.example.Appointment.Entity.ClientStatus;
 import org.example.Appointment.Entity.SpecialistClient;
 import org.example.Appointment.Repository.SpecialistClientRepository;
+import org.example.Client.DTO.UpdateClientRequest;
+import org.example.Common.Exception.ApiException;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.example.Client.DTO.ClientResponse;
 import org.example.Client.DTO.CreateClientRequest;
@@ -9,7 +13,6 @@ import org.example.Client.Entity.Client;
 import org.example.Client.Repository.ClientRepository;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -50,28 +53,41 @@ public class ClientService {
                 .nickname(request.nickname())
                 .build();
 
-        return toClientResponse(clientRepository.save(client));
+        return toClientResponse(clientRepository.save(client), ClientStatus.ACTIVE);
+    }
+
+    @Transactional
+    public ClientResponse updateClientBySpecialist(UpdateClientRequest request, UUID specialistId, UUID clientId){
+        Client client = clientRepository.findById(clientId)
+                .orElseThrow(() -> new ApiException("Client not found", HttpStatus.NOT_FOUND));
+        SpecialistClient specialistClient = specialistClientRepository.findBySpecialist_IdAndClient_Id(specialistId, clientId)
+                .orElseThrow(() -> new ApiException("Specialist can only edit own clients", HttpStatus.NOT_FOUND));
+        if(request.name() != null) client.setName(request.name());
+        if(request.nickname() != null) client.setNickname(request.nickname());
+
+        clientRepository.save(client);
+        return toClientResponse(client, specialistClient.getStatus());
     }
 
     @Transactional(readOnly = true)
     public List<ClientResponse> getAllSpecialistClients(UUID specialistId){
         List<SpecialistClient> clients = specialistClientRepository.findAllBySpecialist_Id(specialistId);
-        List<Client> result = new ArrayList<>();
-        for(SpecialistClient client : clients){
-            result.add(client.getClient());
-        }
-        return result.stream().map(this::toClientResponse).toList();
+
+        return clients.stream()
+                .map(sc -> toClientResponse(sc.getClient(), sc.getStatus()))
+                .toList();
     }
     private String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
-    private ClientResponse toClientResponse(Client client) {
+    private ClientResponse toClientResponse(Client client, ClientStatus status) {
         return new ClientResponse(
                 client.getId(),
                 client.getEmail(),
                 client.getName(),
-                client.getNickname()
+                client.getNickname(),
+                status
         );
     }
 }
