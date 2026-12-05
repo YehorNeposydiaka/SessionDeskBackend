@@ -1,6 +1,7 @@
 
 package org.example.GoogleCalendar.Controller;
 
+import org.example.GoogleCalendar.Repository.GoogleCalendarConnectionRepository;
 import org.example.GoogleCalendar.Service.GoogleOAuthService;
 import org.example.Security.UserPrincipal;
 import org.springframework.http.ResponseEntity;
@@ -15,13 +16,19 @@ import java.util.Map;
 public class GoogleCalendarController {
 
     private final GoogleOAuthService googleOAuthService;
+    private final GoogleCalendarConnectionRepository connectionRepository;
 
     public GoogleCalendarController(
-            GoogleOAuthService googleOAuthService
+            GoogleOAuthService googleOAuthService,
+            GoogleCalendarConnectionRepository connectionRepository
     ) {
         this.googleOAuthService = googleOAuthService;
+        this.connectionRepository = connectionRepository;
     }
 
+    /**
+     * Создание ссылки для подключения Google Calendar.
+     */
     @PostMapping("/connect")
     public ResponseEntity<Map<String, String>> connect(
             @AuthenticationPrincipal UserPrincipal principal
@@ -36,19 +43,53 @@ public class GoogleCalendarController {
         );
     }
 
+    /**
+     * Проверка статуса подключения Google Calendar.
+     */
+    @GetMapping("/status")
+    public ResponseEntity<Map<String, Object>> status(
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return connectionRepository
+                .findBySpecialistId(principal.getId())
+                .map(connection -> ResponseEntity.ok(
+                        Map.<String, Object>of(
+                                "connected", true,
+                                "googleEmail", connection.getGoogleEmail()
+                        )
+                ))
+                .orElseGet(() -> ResponseEntity.ok(
+                        Map.<String, Object>of(
+                                "connected", false,
+                                "googleEmail", ""
+                        )
+                ));
+    }
+
+    /**
+     * Отключение Google Calendar.
+     */
+    @DeleteMapping("/disconnect")
+    public ResponseEntity<Void> disconnect(
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        connectionRepository.deleteBySpecialistId(
+                principal.getId()
+        );
+
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * OAuth callback от Google.
+     */
     @GetMapping("/callback")
     public RedirectView callback(
             @RequestParam(required = false) String code,
             @RequestParam(required = false) String state,
             @RequestParam(required = false) String error
     ) {
-        if (error != null) {
-            return new RedirectView(
-                    "http://localhost:5173/settings?googleCalendar=error"
-            );
-        }
-
-        if (code == null || state == null) {
+        if (error != null || code == null || state == null) {
             return new RedirectView(
                     "http://localhost:5173/settings?googleCalendar=error"
             );

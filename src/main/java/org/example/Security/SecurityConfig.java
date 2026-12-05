@@ -112,7 +112,6 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/*",
                                 "/api/appointments/*/appointments"
                         ).permitAll()
 

@@ -70,6 +70,9 @@ public class Appointment {
     @Column(nullable = false, updatable = false, length = 20)
     private BookingSource source;
 
+    @Column(name = "google_event_id")
+    private String googleEventId;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
