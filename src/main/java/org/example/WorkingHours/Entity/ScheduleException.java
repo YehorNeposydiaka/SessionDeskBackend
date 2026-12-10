@@ -34,6 +34,9 @@ public class ScheduleException {
     @Column(nullable = false)
     private LocalTime endTime;
 
+    @Column(name = "google_event_id", length = 255)
+    private String googleEventId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ScheduleExceptionType type;

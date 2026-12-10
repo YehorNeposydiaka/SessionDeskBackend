@@ -16,6 +16,8 @@ public interface ClientActivityProjection {
 
     LocalDate getAppointmentDate();
 
+    String getNote();
+
     LocalTime getStartTime();
 
     LocalTime getEndTime();

@@ -14,7 +14,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
+public interface AppointmentRepository
+        extends JpaRepository<Appointment, UUID> {
 
     List<Appointment> findAllBySpecialistIdAndDateBetween(
             UUID specialistId,
@@ -33,7 +34,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             UUID specialistId
     );
 
-    Optional<Appointment> findByIdAndClientId(UUID id, UUID clientId);
+    Optional<Appointment> findByIdAndClientId(
+            UUID id,
+            UUID clientId
+    );
 
     boolean existsBySpecialistIdAndClientId(
             UUID specialistId,
@@ -48,6 +52,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
                         a.created_at AS "eventTime",
                         s.service_name AS "titleOrContent",
                         a.date AS "appointmentDate",
+                        CAST(a.note AS VARCHAR) AS note,
                         a.start_time AS "startTime",
                         a.end_time AS "endTime",
                         CAST(a.status AS VARCHAR) AS status,
@@ -65,6 +70,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
                         n.created_at AS "eventTime",
                         n.note_name AS "titleOrContent",
                         CAST(NULL AS DATE) AS "appointmentDate",
+                        CAST(n.body AS VARCHAR) AS note,
                         CAST(NULL AS TIME) AS "startTime",
                         CAST(NULL AS TIME) AS "endTime",
                         CAST(NULL AS VARCHAR) AS status,

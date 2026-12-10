@@ -14,4 +14,5 @@ public interface ScheduleExceptionRepository extends JpaRepository<ScheduleExcep
             LocalDate startDate,
             LocalDate endDate
     );
+    List<ScheduleException> findAllByGoogleEventId(String googleEventId);
 }

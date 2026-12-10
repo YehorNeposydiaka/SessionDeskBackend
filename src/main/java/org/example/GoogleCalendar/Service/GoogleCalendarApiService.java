@@ -12,6 +12,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriUtils;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -20,6 +21,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class GoogleCalendarApiService {
@@ -339,5 +342,83 @@ public class GoogleCalendarApiService {
         event.put("description", description.toString());
 
         return event;
+    }
+    public List<Map<String, Object>> listEvents(
+            GoogleCalendarConnection connection,
+            Instant from,
+            Instant to
+    ) {
+        String accessToken = getValidAccessToken(connection);
+
+        String calendarId = UriUtils.encodePathSegment(
+                connection.getCalendarId(),
+                StandardCharsets.UTF_8
+        );
+
+        String url = CALENDAR_API_URL + calendarId + "/events";
+
+        List<Map<String, Object>> events = new ArrayList<>();
+        String pageToken = null;
+
+        do {
+            StringBuilder requestUrl = new StringBuilder(url)
+                    .append("?singleEvents=true")
+                    .append("&showDeleted=false")
+                    .append("&maxResults=2500")
+                    .append("&timeMin=")
+                    .append(UriUtils.encodeQueryParam(
+                            from.toString(),
+                            StandardCharsets.UTF_8
+                    ))
+                    .append("&timeMax=")
+                    .append(UriUtils.encodeQueryParam(
+                            to.toString(),
+                            StandardCharsets.UTF_8
+                    ));
+
+            if (pageToken != null && !pageToken.isBlank()) {
+                requestUrl.append("&pageToken=")
+                        .append(UriUtils.encodeQueryParam(
+                                pageToken,
+                                StandardCharsets.UTF_8
+                        ));
+            }
+
+            Map response = restClient.get()
+                    .uri(URI.create(requestUrl.toString()))
+                    .headers(headers -> headers.setBearerAuth(accessToken))
+                    .retrieve()
+                    .body(Map.class);
+
+            if (response == null) {
+                break;
+            }
+
+            Object rawItems = response.get("items");
+
+            if (rawItems instanceof List<?> items) {
+                for (Object item : items) {
+                    if (item instanceof Map<?, ?> itemMap) {
+                        Map<String, Object> event = new LinkedHashMap<>();
+
+                        itemMap.forEach((key, value) -> {
+                            if (key instanceof String stringKey) {
+                                event.put(stringKey, value);
+                            }
+                        });
+
+                        events.add(event);
+                    }
+                }
+            }
+
+            Object rawPageToken = response.get("nextPageToken");
+            pageToken = rawPageToken == null
+                    ? null
+                    : rawPageToken.toString();
+
+        } while (pageToken != null && !pageToken.isBlank());
+
+        return events;
     }
 }
