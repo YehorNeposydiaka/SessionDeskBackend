@@ -13,8 +13,12 @@ import org.example.GoogleCalendar.Entity.GoogleCalendarOutbox;
 import org.example.GoogleCalendar.Repository.GoogleCalendarConnectionRepository;
 import org.example.GoogleCalendar.Repository.GoogleCalendarOutboxRepository;
 import org.example.Service.Repository.ServiceRepository;
+import org.example.Specialist.Entity.ClientCard;
+import org.example.Specialist.Entity.ClientCardTemplate;
 import org.example.Specialist.Entity.Specialist;
 import org.example.Specialist.Entity.SpecialistSettings;
+import org.example.Specialist.Repository.ClientCardRepository;
+import org.example.Specialist.Repository.ClientCardTemplateRepository;
 import org.example.Specialist.Repository.SpecialistRepository;
 import org.example.Specialist.Repository.SpecialistSettingRepository;
 import org.springframework.data.domain.Page;
@@ -28,6 +32,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,6 +46,8 @@ public class AppointmentService {
     private final AvailabilityService availabilityService;
     private final ServiceRepository serviceRepository;
     private final SpecialistClientRepository specialistClientRepository;
+    private final ClientCardRepository clientCardRepository;
+    private final ClientCardTemplateRepository clientCardTemplateRepository;
 
     private final GoogleCalendarOutboxRepository googleCalendarOutboxRepository;
     private final GoogleCalendarConnectionRepository googleCalendarConnectionRepository;
@@ -54,7 +61,9 @@ public class AppointmentService {
             ServiceRepository serviceRepository,
             SpecialistClientRepository specialistClientRepository,
             GoogleCalendarOutboxRepository googleCalendarOutboxRepository,
-            GoogleCalendarConnectionRepository googleCalendarConnectionRepository
+            GoogleCalendarConnectionRepository googleCalendarConnectionRepository,
+            ClientCardRepository clientCardRepository,
+            ClientCardTemplateRepository clientCardTemplateRepository
     ) {
         this.appointmentRepository = appointmentRepository;
         this.specialistRepository = specialistRepository;
@@ -65,6 +74,8 @@ public class AppointmentService {
         this.specialistClientRepository = specialistClientRepository;
         this.googleCalendarOutboxRepository = googleCalendarOutboxRepository;
         this.googleCalendarConnectionRepository = googleCalendarConnectionRepository;
+        this.clientCardRepository = clientCardRepository;
+        this.clientCardTemplateRepository = clientCardTemplateRepository;
     }
 
     // =========================================================
@@ -754,6 +765,19 @@ public class AppointmentService {
         specialistClient.setStatus(ClientStatus.ACTIVE);
 
         specialistClientRepository.save(specialistClient);
+
+        ClientCard card = ClientCard.builder()
+                .specialistClient(specialistClient)
+                .answers(new HashMap<>())
+                .templateVersion(
+                        clientCardTemplateRepository
+                                .findBySpecialist_Id(specialist.getId())
+                                .map(ClientCardTemplate::getTemplateVersion)
+                                .orElse(1)
+                )
+                .build();
+
+        clientCardRepository.save(card);
 
         return appointmentRepository.save(appointment);
     }
