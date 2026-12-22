@@ -109,7 +109,7 @@ public class SecurityConfig {
                                 HttpMethod.POST,
                                 "/api/appointments/*/appointments"
                         ).permitAll()
-
+                        .requestMatchers(HttpMethod.POST, "/api/*/clients").permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/services/*",

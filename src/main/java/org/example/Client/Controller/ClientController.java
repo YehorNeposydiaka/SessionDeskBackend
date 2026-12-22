@@ -41,7 +41,7 @@ public class ClientController {
         return ResponseEntity.ok(new EmailCheckResponse(exists, clientId));
     }
 
-    @PostMapping("/{slug}")
+    @PostMapping("/{slug}/clients")
     public ResponseEntity<ClientResponse> createClient(
             @Valid @RequestBody CreateClientRequest request
     ) {
