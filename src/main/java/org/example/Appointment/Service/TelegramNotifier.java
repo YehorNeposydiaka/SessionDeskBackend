@@ -30,8 +30,10 @@ public class TelegramNotifier {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onCreated(AppointmentCreatedEventForTg event) {
+        log.info("Telegram event received, chatId={}", event.chatId());
         try {
             http.post().uri("/api/notify").body(event).retrieve().toBodilessEntity();
+            log.info("Telegram notification sent");
         } catch (RestClientException e) {
             log.error("Не вдалося надіслати сповіщення в Telegram", e);
         }
