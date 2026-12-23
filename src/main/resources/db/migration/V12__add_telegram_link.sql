@@ -6,6 +6,6 @@ ALTER TABLE specialists
 
 CREATE TABLE telegram_link_tokens (
     token         VARCHAR(64) PRIMARY KEY,
-    specialist_id BIGINT      NOT NULL REFERENCES specialists (id) ON DELETE CASCADE,
+    specialist_id UUID        NOT NULL REFERENCES specialists (id) ON DELETE CASCADE,
     expires_at    TIMESTAMPTZ NOT NULL
 );
