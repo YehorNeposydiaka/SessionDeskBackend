@@ -128,9 +128,11 @@ public class AppointmentService {
             events.publishEvent(new AppointmentCreatedEventForTg(
                     chatId,
                     appointment.getClient().getName(),
+                    appointment.getClient().getNickname(),
                     appointment.getService().getServiceName(),
                     DateTimeFormatter.ofPattern("dd.MM.yyyy").format(appointment.getDate()),
-                    DateTimeFormatter.ofPattern("HH:mm").format(appointment.getStartTime())));
+                    DateTimeFormatter.ofPattern("HH:mm").format(appointment.getStartTime()),
+                    DateTimeFormatter.ofPattern("HH:mm").format(appointment.getEndTime())));
         }
 
         enqueueGoogleCalendarSync(
@@ -782,18 +784,20 @@ public class AppointmentService {
 
         specialistClientRepository.save(specialistClient);
 
-        ClientCard card = ClientCard.builder()
-                .specialistClient(specialistClient)
-                .answers(new HashMap<>())
-                .templateVersion(
-                        clientCardTemplateRepository
-                                .findBySpecialist_Id(specialist.getId())
-                                .map(ClientCardTemplate::getTemplateVersion)
-                                .orElse(1)
-                )
-                .build();
+        if(!clientCardRepository.existsBySpecialistClient_Id(specialist.getId())) {
+            ClientCard card = ClientCard.builder()
+                    .specialistClient(specialistClient)
+                    .answers(new HashMap<>())
+                    .templateVersion(
+                            clientCardTemplateRepository
+                                    .findBySpecialist_Id(specialist.getId())
+                                    .map(ClientCardTemplate::getTemplateVersion)
+                                    .orElse(1)
+                    )
+                    .build();
 
-        clientCardRepository.save(card);
+            clientCardRepository.save(card);
+        }
 
         return appointmentRepository.save(appointment);
     }
