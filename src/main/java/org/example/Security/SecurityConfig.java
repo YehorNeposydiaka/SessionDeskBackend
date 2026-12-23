@@ -1,6 +1,6 @@
-
 package org.example.Security;
 
+import jakarta.servlet.DispatcherType;
 import org.example.Security.jwt.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -87,6 +87,15 @@ public class SecurityConfig {
                 )
 
                 .authorizeHttpRequests(auth -> auth
+
+                        // щоб помилки 400/401 не перетворювались на 403
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+
+                        // Telegram-бот: перевіряється по X-Bot-Key у контролері
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/telegram/confirm"
+                        ).permitAll()
 
                         // Google OAuth callback
                         .requestMatchers(

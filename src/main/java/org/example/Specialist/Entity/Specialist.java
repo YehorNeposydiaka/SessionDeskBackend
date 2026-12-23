@@ -38,6 +38,9 @@ public class Specialist {
     @Column(unique = true, length = 100)
     private String slug;
 
+    @Column(name = "telegram_chat_id", unique = true)
+    private Long telegramChatId;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
