@@ -782,9 +782,9 @@ public class AppointmentService {
 
         specialistClient.setStatus(ClientStatus.ACTIVE);
 
-        specialistClientRepository.save(specialistClient);
+        specialistClient = specialistClientRepository.save(specialistClient);
 
-        if(!clientCardRepository.existsBySpecialistClient_Id(specialist.getId())) {
+        if (!clientCardRepository.existsBySpecialistClient_Id(specialistClient.getId())) {
             ClientCard card = ClientCard.builder()
                     .specialistClient(specialistClient)
                     .answers(new HashMap<>())
