@@ -21,6 +21,7 @@ import org.example.Specialist.Repository.ClientCardRepository;
 import org.example.Specialist.Repository.ClientCardTemplateRepository;
 import org.example.Specialist.Repository.SpecialistRepository;
 import org.example.Specialist.Repository.SpecialistSettingRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -31,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
@@ -52,6 +54,8 @@ public class AppointmentService {
     private final GoogleCalendarOutboxRepository googleCalendarOutboxRepository;
     private final GoogleCalendarConnectionRepository googleCalendarConnectionRepository;
 
+    private final ApplicationEventPublisher events;
+
     public AppointmentService(
             AppointmentRepository appointmentRepository,
             SpecialistRepository specialistRepository,
@@ -63,7 +67,8 @@ public class AppointmentService {
             GoogleCalendarOutboxRepository googleCalendarOutboxRepository,
             GoogleCalendarConnectionRepository googleCalendarConnectionRepository,
             ClientCardRepository clientCardRepository,
-            ClientCardTemplateRepository clientCardTemplateRepository
+            ClientCardTemplateRepository clientCardTemplateRepository,
+            ApplicationEventPublisher events
     ) {
         this.appointmentRepository = appointmentRepository;
         this.specialistRepository = specialistRepository;
@@ -76,6 +81,7 @@ public class AppointmentService {
         this.googleCalendarConnectionRepository = googleCalendarConnectionRepository;
         this.clientCardRepository = clientCardRepository;
         this.clientCardTemplateRepository = clientCardTemplateRepository;
+        this.events = events;
     }
 
     // =========================================================
@@ -116,6 +122,16 @@ public class AppointmentService {
                 request,
                 BookingSource.CLIENT
         );
+
+        Long chatId = appointment.getSpecialist().getTelegramChatId();
+        if (chatId != null) {
+            events.publishEvent(new AppointmentCreatedEventForTg(
+                    chatId,
+                    appointment.getClient().getName(),
+                    appointment.getService().getServiceName(),
+                    DateTimeFormatter.ofPattern("dd.MM.yyyy").format(appointment.getDate()),
+                    DateTimeFormatter.ofPattern("HH:mm").format(appointment.getStartTime())));
+        }
 
         enqueueGoogleCalendarSync(
                 appointment,
