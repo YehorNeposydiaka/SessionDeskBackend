@@ -9,4 +9,5 @@ import java.util.UUID;
 public interface SpecialistRepository extends JpaRepository<Specialist, UUID> {
     Optional<Specialist> findByEmail(String email);
     Optional<Specialist> findBySlug(String slug);
+    Optional<Specialist> findByTelegramChatId(Long telegramChatId);
 }

@@ -9,6 +9,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.Principal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/telegram")
@@ -51,5 +52,14 @@ public class TelegramController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         service.confirm(request.token(), request.chatId());
+    }
+
+    @GetMapping("/appointments/today")
+    public List<TelegramLinkService.DayItem> today(@RequestHeader("X-Bot-Key") String key,
+                                                   @RequestParam Long chatId) {
+        if (!MessageDigest.isEqual(apiKey, key.getBytes(StandardCharsets.UTF_8))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        return service.today(chatId);
     }
 }

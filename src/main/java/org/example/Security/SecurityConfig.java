@@ -96,7 +96,7 @@ public class SecurityConfig {
                                 HttpMethod.POST,
                                 "/api/telegram/confirm"
                         ).permitAll()
-
+                        .requestMatchers(HttpMethod.GET, "/api/telegram/appointments/today").permitAll()
                         // Google OAuth callback
                         .requestMatchers(
                                 "/api/google-calendar/callback"

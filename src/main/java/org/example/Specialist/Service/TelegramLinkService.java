@@ -1,5 +1,8 @@
 package org.example.Specialist.Service;
 
+import org.example.Appointment.Entity.Appointment;
+import org.example.Appointment.Entity.AppointmentStatus;
+import org.example.Appointment.Repository.AppointmentRepository;
 import org.example.Specialist.Entity.Specialist;
 import org.example.Specialist.Entity.TelegramLinkToken;
 import org.example.Specialist.Repository.SpecialistRepository;
@@ -11,9 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.SecureRandom;
-import java.time.Duration;
-import java.time.Instant;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
 import java.util.Base64;
+import java.util.Comparator;
+import java.util.List;
 
 @Service
 public class TelegramLinkService {
@@ -21,13 +26,16 @@ public class TelegramLinkService {
     private final SpecialistRepository specialists;
     private final String botUsername;
     private final SecureRandom random = new SecureRandom();
+    private final AppointmentRepository appointmentRepository;
 
     public TelegramLinkService(TelegramLinkTokenRepository tokens,
                                SpecialistRepository specialists,
-                               @Value("${bot.username}") String botUsername) {
+                               @Value("${bot.username}") String botUsername,
+                               AppointmentRepository appointmentRepository) {
         this.tokens = tokens;
         this.specialists = specialists;
         this.botUsername = botUsername;
+        this.appointmentRepository = appointmentRepository;
     }
 
     @Transactional
@@ -61,6 +69,27 @@ public class TelegramLinkService {
     @Transactional
     public void disconnect(String email) {
         specialists.findByEmail(email).orElseThrow().setTelegramChatId(null);
+    }
+
+    public record DayItem(String time, String client, String service) {}
+
+    @Transactional(readOnly = true)
+    public List<DayItem> today(Long chatId) {
+        Specialist specialist = specialists.findByTelegramChatId(chatId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Not linked"));
+
+        LocalDate today = LocalDate.now(ZoneId.of("Europe/Kyiv"));
+        DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("HH:mm");
+
+        return appointmentRepository
+                .findAllBySpecialistIdAndDateBetween(specialist.getId(), today, today)
+                .stream()
+                .sorted(Comparator.comparing(Appointment::getStartTime))
+                .map(a -> new DayItem(
+                        timeFormat.format(a.getStartTime()),
+                        a.getClient().getName(),
+                        a.getService().getServiceName()))
+                .toList();
     }
 
     private ResponseStatusException invalidToken() {
