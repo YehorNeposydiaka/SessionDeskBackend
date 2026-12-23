@@ -25,6 +25,19 @@ public class TelegramController {
     public record LinkResponse(String url) {}
     public record ConfirmRequest(String token, Long chatId) {}
 
+    public record StatusResponse(boolean connected) {}
+
+    @GetMapping("/status")
+    public StatusResponse status(Principal principal) {
+        return new StatusResponse(service.isConnected(principal.getName()));
+    }
+
+    @DeleteMapping("/link")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void disconnect(Principal principal) {
+        service.disconnect(principal.getName());
+    }
+
     @PostMapping("/link")
     public LinkResponse link(Principal principal) {
         return new LinkResponse(service.createLink(principal.getName()));

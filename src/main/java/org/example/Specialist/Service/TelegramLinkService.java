@@ -53,6 +53,16 @@ public class TelegramLinkService {
                 .setTelegramChatId(chatId);
     }
 
+    @Transactional(readOnly = true)
+    public boolean isConnected(String email) {
+        return specialists.findByEmail(email).orElseThrow().getTelegramChatId() != null;
+    }
+
+    @Transactional
+    public void disconnect(String email) {
+        specialists.findByEmail(email).orElseThrow().setTelegramChatId(null);
+    }
+
     private ResponseStatusException invalidToken() {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired token");
     }
