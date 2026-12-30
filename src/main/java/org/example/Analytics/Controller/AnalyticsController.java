@@ -1,5 +1,6 @@
 package org.example.Analytics.Controller;
 
+import org.example.Analytics.DTO.FinanceResponse;
 import org.example.Analytics.DTO.SummaryResponse;
 import org.example.Analytics.Service.AnalyticsService;
 import org.example.Security.UserPrincipal;
@@ -31,6 +32,18 @@ public class AnalyticsController {
                                           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                                           LocalDate to){
         SummaryResponse response = analyticsService.getSummary(principal.getId(), from, to);
+        return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
+
+    @GetMapping("/finances")
+    public ResponseEntity<FinanceResponse> getFinanceReport(@AuthenticationPrincipal UserPrincipal principal,
+                                                      @RequestParam("from")
+                                                      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                                                      LocalDate from,
+                                                      @RequestParam("to")
+                                                      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                                                      LocalDate to){
+        FinanceResponse response = analyticsService.getFinanceReport(principal.getId(), from, to);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 }

@@ -1,5 +1,6 @@
 package org.example.Analytics.Service;
 
+import org.example.Analytics.DTO.FinanceResponse;
 import org.example.Analytics.DTO.IncomePointResponse;
 import org.example.Analytics.DTO.SummaryResponse;
 import org.example.Appointment.Entity.Appointment;
@@ -57,6 +58,47 @@ public class AnalyticsService {
 
     }
 
+    public FinanceResponse getFinanceReport(UUID specialistId, LocalDate startDate, LocalDate endDate){
+        Specialist specialist = specialistRepository.findById(specialistId)
+                .orElseThrow(() -> new ApiException("Specialist not found", HttpStatus.NOT_FOUND));
+        if(startDate.isAfter(endDate))
+            throw new ApiException("Select valid period",HttpStatus.BAD_REQUEST);
+
+        List<Appointment> plannedAppointmentsList = appointmentRepository.findAllBySpecialist_IdAndStatusAndDateBetween(specialist.getId(), AppointmentStatus.PLANNED, startDate, endDate);
+
+        List<Appointment> completedNotPaidAppointmentsList = appointmentRepository.findAllBySpecialist_IdAndStatusAndDateBetween(specialistId, AppointmentStatus.COMPLETED, startDate, endDate)
+                .stream().filter(appointment -> !appointment.isPaid()).toList();
+        long completedAppointments = getCompletedAppointment(specialist.getId(), startDate, endDate);
+        long plannedAppointments = plannedAppointmentsList.size();
+        long canceledAppointments = appointmentRepository.findAllBySpecialist_IdAndStatusAndDateBetween(specialist.getId(), AppointmentStatus.CANCELLED, startDate, endDate).size();
+        long completedNotPaidAppointments = completedNotPaidAppointmentsList.size();
+
+        BigDecimal waitingIncome = BigDecimal.valueOf(0);
+
+        for(Appointment appointment : completedNotPaidAppointmentsList){
+            waitingIncome = waitingIncome.add(appointment.getPrice());
+        }
+        BigDecimal income = getTotalIncome(specialist.getId(), startDate, endDate);
+
+        List<Appointment> notPaidAppointments = plannedAppointmentsList.stream().filter(appointment -> !appointment.isPaid()).toList();
+        BigDecimal expectedIncome = BigDecimal.valueOf(0);
+        for(Appointment appointment : notPaidAppointments){
+            expectedIncome = expectedIncome.add(appointment.getPrice());
+        }
+        BigDecimal totalExpectedIncome = income.add(expectedIncome).add(waitingIncome);
+
+        return new FinanceResponse(startDate,
+                endDate,
+                completedAppointments,
+                plannedAppointments,
+                canceledAppointments,
+                completedNotPaidAppointments,
+                waitingIncome,
+                income,
+                expectedIncome,
+                totalExpectedIncome);
+    }
+
     private long getNewClients(UUID specialistId, LocalDate startDate, LocalDate endDate){
         return specialistClientRepository
                 .findAllBySpecialist_Id(specialistId)
@@ -79,11 +121,7 @@ public class AnalyticsService {
     }
 
     private long getCompletedAppointment(UUID specialistId, LocalDate startDate, LocalDate endDate){
-        return appointmentRepository
-                .findAllBySpecialistIdAndDateBetween(specialistId, startDate, endDate)
-                .stream()
-                .filter(appointment -> appointment.getStatus() == AppointmentStatus.COMPLETED)
-                .count();
+        return appointmentRepository.findAllBySpecialist_IdAndStatusAndDateBetween(specialistId, AppointmentStatus.COMPLETED, startDate, endDate).size();
     }
 
     private BigDecimal getTotalIncome(UUID specialistId, LocalDate startDate, LocalDate endDate){

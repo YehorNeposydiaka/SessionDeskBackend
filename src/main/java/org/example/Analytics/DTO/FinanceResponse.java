@@ -10,6 +10,8 @@ public record FinanceResponse (
         long plannedAppointments,
         long canceledAppointments,
         long completedNotPaidAppointments,
+        BigDecimal waitingIcome,
         BigDecimal income,
-        BigDecimal expectedIncome
+        BigDecimal expectedIncome,
+        BigDecimal totalExpectedIncome
 ){}

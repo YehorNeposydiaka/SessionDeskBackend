@@ -1,6 +1,7 @@
 package org.example.Appointment.Repository;
 
 import org.example.Appointment.Entity.Appointment;
+import org.example.Appointment.Entity.AppointmentStatus;
 import org.example.Appointment.Entity.ClientActivityProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -112,4 +113,5 @@ public interface AppointmentRepository
             UUID specialistId,
             UUID clientId
     );
+    List<Appointment> findAllBySpecialist_IdAndStatusAndDateBetween(UUID specialistId, AppointmentStatus status, LocalDate startDate, LocalDate endDate);
 }
