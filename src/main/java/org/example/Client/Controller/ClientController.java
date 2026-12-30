@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 import org.example.Client.DTO.ClientResponse;
 import org.example.Client.DTO.CreateClientRequest;
 import org.example.Client.DTO.UpdateClientRequest;
+import org.example.Client.DTO.UpdateClientStatusRequest;
 import org.example.Client.Service.ClientService;
 import org.example.Security.UserPrincipal;
 import org.springframework.http.HttpStatus;
@@ -61,6 +62,15 @@ public class ClientController {
                                                                  @PathVariable UUID clientId,
                                                                  @RequestBody UpdateClientRequest request){
         ClientResponse response = clientService.updateClientBySpecialist(request, principal.getId(), clientId);
+
+        return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
+
+    @PatchMapping("/clients/{clientId}/status")
+    public ResponseEntity<ClientResponse> updateClientStatus(@AuthenticationPrincipal UserPrincipal principal,
+                                                                 @PathVariable UUID clientId,
+                                                                 @RequestBody UpdateClientStatusRequest request){
+        ClientResponse response = clientService.updateClientStatus(principal.getId(), clientId,request.status());
 
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }

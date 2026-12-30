@@ -38,4 +38,6 @@ public class SpecialistSettings {
     @Column(nullable = false)
     @Builder.Default
     private boolean isServiceSelectable = true;
+
+    //Todo: add time before user can cancel or update an appointment
 }

@@ -108,4 +108,8 @@ public interface AppointmentRepository
             String googleEventId,
             UUID specialistId
     );
+    Optional<Appointment> findTopBySpecialist_IdAndClient_IdOrderByAppointmentDateDesc(
+            UUID specialistId,
+            UUID clientId
+    );
 }
